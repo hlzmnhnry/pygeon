@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pygeon"
+version = "0.0.1"
+description = "Python tools for working with the Leaving the City dataset"
+authors = [
+  { name = "Henry Hölzemann", email = "henry.hoelzemann@fkie.fraunhofer.de" },
+  { name = "Michael Schleiss", email = "michael.schleiss@unibw.de" },
+]
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+  "imageio",
+  "matplotlib",
+  "numpy>=1.22.4,<2",
+  "opencv-python",
+  "pandas",
+  "pillow",
+  "pyarrow",
+  "requests",
+  "scipy",
+  "tqdm",
+  "urllib3",
+  "utm",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+orthophoto = [
+  "georaffer @ git+https://github.com/michaelschleiss/georaffer.git",
+  "rasterio",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64"]
+
+[tool.pixi.dependencies]
+python = ">=3.10"
+numpy = ">=1.22.4,<2"
+imageio = "*"
+matplotlib = "*"
+opencv = "*"
+pandas = "*"
+pillow = "*"
+pyarrow = "*"
+pytest = "*"
+rasterio = "*"
+requests = "*"
+ruff = "*"
+scipy = "*"
+tqdm = "*"
+urllib3 = "*"
+utm = "*"
+
+[tool.pixi.pypi-dependencies]
+pygeon = { path = ".", editable = true }
+georaffer = { git = "https://github.com/michaelschleiss/georaffer.git" }
+
+[tool.pixi.tasks]
+test = "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest"
+format = "ruff format pygeon examples tests"
+format-check = "ruff format --check pygeon examples tests"
+vio-example = "python examples/vio_iterator.py"
+vgl-example = "python examples/vgl_iterator.py"

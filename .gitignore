@@ -1,0 +1,59 @@
+# IDE
+.vscode
+.codex
+.codex/
+
+# build files
+build/
+dist/
+
+# python
+__pycache__
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# (test) data
+tiles_xy_unique.csv
+historic_tiles_rlp.json
+data/**
+temp.json
+!data/README.md
+tiles/
+
+# test scripts and files
+/test*.py
+/test.csv
+notebooks/
+videoframes/
+examples/usage_examples.py
+
+# development scripts
+scripts/visual_groundtruth/_visual_localization_test.py
+scripts/_calculate_bounding_boxes*.py
+scripts/_crop_dataset.py
+scripts/paper/_create_paper_video_vio.py
+
+# test files from development
+bounding_boxes.csv
+tile_acquisition_dates_nrw.csv
+tile_acquisition_dates_rlp.csv
+/*.png
+
+# notes
+NOTES.txt
+.DS_Store
+
+# output files
+output/
+
+# GitHub release excludes internal experiment tooling (for now)
+config/
+scripts/
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+.gitattributes
