@@ -57,3 +57,7 @@ scripts/
 .pixi/*
 !.pixi/config.toml
 .gitattributes
+
+# ignore scripts for video/teaser generation
+video_variants/
+social_media/
