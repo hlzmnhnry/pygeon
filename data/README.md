@@ -1,6 +1,6 @@
 # Data Layout
 
-The dataset files are not part of this repository. This directory only documents the structure expected by pygeon when the LTC data are available locally.
+The dataset files are not part of this repository. This directory only documents the structure expected by pygeon when the LTC data are available locally. The dataset is available from the [dataset website](https://hlzmnhnry.github.io/publications/ltc) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see the license section of the main README.
 
 All loaders default to `./data`, but the root can be changed with `data_directory`. Image and land-cover folders can also be overridden independently when large assets live on another disk.
 
@@ -83,7 +83,7 @@ it = VGLIterator(
 
 ## Land-Cover Masks
 
-`landcover/` contains optional CORINE land-cover masks aligned with the camera frames. The directory can be overridden separately:
+`landcover/` contains optional land-cover masks aligned with the camera frames, derived from CORINE Land Cover 5 ha, 2018 (CLC5-2018): © GeoBasis-DE / [BKG](https://www.bkg.bund.de) (2025), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0); modified: rasterized into masks aligned with the camera images. The directory can be overridden separately:
 
 ```python
 it = VGLIterator(

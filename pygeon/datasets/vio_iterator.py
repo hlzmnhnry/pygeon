@@ -29,7 +29,11 @@ class VIOIterator:
         t_end_us: Optional[int] = None,
         with_landcover: bool = False,
         landcover_directory: Optional[Path] = None,
+        ins_file_basename: str = "ins.csv",
+        apply_meridian_convergence: bool = False,
+        crs: Optional[str] = None,
     ):
+        """IMU stream with INS poses and matched images; see :class:`VGLIterator` for the pose options."""
 
         campaign_directory = load_directory_and_file_paths(
             campaign=campaign, data_directory=data_directory, campaign_directory=campaign_directory
@@ -39,7 +43,9 @@ class VIOIterator:
         self.cam = load_camera_model(self.dir / "calibration")
         self.ext = load_extrinsics(self.dir / "calibration")
         self.imu = load_imu(self.dir / "imu.csv")
-        self.gt = load_ins(self.dir / "ins.csv")
+        self.gt = load_ins(self.dir / ins_file_basename)
+        self.apply_meridian_convergence = apply_meridian_convergence
+        self.crs = crs
         self.image_list = load_camera(self.dir / "camera.csv")
 
         self.image_directory = self.dir / "images" if image_directory is None else image_directory
@@ -89,6 +95,8 @@ class VIOIterator:
                 qy=self.gt["quat.y"][j],  # type: ignore
                 qz=self.gt["quat.z"][j],  # type: ignore
                 qw=self.gt["quat.w"][j],  # type: ignore
+                apply_meridian_convergence=self.apply_meridian_convergence,
+                crs=self.crs,
             )
 
             pose_out = pose_body @ self.ext.T_bc if self.frame == FrameType.CAMERA else pose_body

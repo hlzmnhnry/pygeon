@@ -28,6 +28,11 @@ def parse_args():
     parser.add_argument("--max-samples", type=int, default=None)
     parser.add_argument("--wait-key", type=int, default=0)
     parser.add_argument("--no-grid", action="store_true")
+    parser.add_argument(
+        "--meridian-convergence",
+        action="store_true",
+        help="express INS orientations in UTM grid axes; use together with extrinsics estimated the same way",
+    )
     return parser.parse_args()
 
 
@@ -206,6 +211,7 @@ def main():
         image_step=args.image_step,
         ortho_provider=provider,
         trajectory_filter=trajectory_filter,
+        apply_meridian_convergence=args.meridian_convergence,
     )
 
     # some dummy pixel for requesting semantic classes

@@ -21,6 +21,36 @@ if TYPE_CHECKING:
     from pygeon.references.orthophoto import OrthoProvider
 
 
+def _load_semantic_coverage(filename_coverage: Path, filename_aggregation: Path):
+    """Per-image CORINE class shares, aggregated to super classes (index: image index)."""
+
+    import json
+
+    import pandas as pd
+
+    from pygeon.enums import SensorType
+    from pygeon.meta.landcover import aggregate_semantic_coverage
+    from pygeon.meta.sensors import getSensorSpecs
+
+    with open(filename_aggregation, "r") as f:
+        semantic_aggregation = json.load(f)
+
+    super_ids = list(map(int, semantic_aggregation.keys()))
+    if super_ids != list(range(len(super_ids))):
+        raise ValueError("Semantic aggregation super class ids are not unique or without gap")
+
+    df_coverage = pd.read_csv(filename_coverage, index_col="image_index")
+    df_coverage = aggregate_semantic_coverage(
+        df_coverage=df_coverage,
+        use_names=False,
+        semantic_aggregation=semantic_aggregation,
+        keep_original=False,
+        add_rest=False,
+    )
+    total_pixels = getSensorSpecs(SensorType.CAMERA)["total_pixels"]
+    return df_coverage.astype(float) / float(total_pixels)
+
+
 class VGLIterator:
     def __init__(
         self,
@@ -45,14 +75,28 @@ class VGLIterator:
         ortho_provider: Optional[OrthoProvider] = None,
         shuffle: bool = False,
         seed: Optional[int] = None,
+        ins_file_basename: str = "ins.csv",
+        apply_meridian_convergence: bool = False,
+        crs: Optional[str] = None,
+        with_semantic_coverage: bool = False,
     ):
+        """Iterate over images with INS poses (nearest INS sample to the image timestamp).
 
-        campaign_directory = load_directory_and_file_paths(
+        ``apply_meridian_convergence`` and ``crs`` are passed to :func:`pygeon.geometry.se3.ins_to_SE3`;
+        the defaults reproduce the poses of earlier pygeon versions (orientation w.r.t. true north,
+        position in UTM grid coordinates). ``with_semantic_coverage`` adds the aggregated CORINE
+        class shares of each image (needs ``meta/semantic_coverage.csv`` and the superclass file).
+        """
+
+        paths = load_directory_and_file_paths(
             campaign=campaign, data_directory=data_directory, campaign_directory=campaign_directory
-        )[3]
+        )
+        campaign_directory = paths[3]
 
         self.dir = Path(campaign_directory)
-        self.gt = load_ins(self.dir / "ins.csv")
+        self.gt = load_ins(self.dir / ins_file_basename)
+        self.apply_meridian_convergence = apply_meridian_convergence
+        self.crs = crs
         self.image_list = load_camera(self.dir / "camera.csv")
 
         cam_calib_dir = (
@@ -65,6 +109,10 @@ class VGLIterator:
             else self.dir / "calibration"
         )
         self.ext = load_extrinsics(calib_dir=ext_calib_dir, extrinsics_file_basename=extrinsics_file_basename)
+
+        self.df_coverage = None
+        if with_semantic_coverage:
+            self.df_coverage = _load_semantic_coverage(filename_coverage=paths[5], filename_aggregation=paths[6])
 
         self.image_directory = self.dir / "images" if image_directory is None else image_directory
 
@@ -176,10 +224,19 @@ class VGLIterator:
             qy=self.gt["quat.y"][j],  # type: ignore
             qz=self.gt["quat.z"][j],  # type: ignore
             qw=self.gt["quat.w"][j],  # type: ignore
+            apply_meridian_convergence=self.apply_meridian_convergence,
+            crs=self.crs,
         )
 
         pose_timestamp = self.gt["timestamp"][j]  # type: ignore
         pose_out = pose_body @ self.ext.T_bc if self.frame == FrameType.CAMERA else pose_body
+
+        # 1 sigma accuracies stated by the INS: position (x, y, z) [m], angles (x, y, z); NaN if the
+        # file has no such columns (early internal exports have zero position accuracies)
+        pose_uncertainty = np.array(
+            [self.gt[f"position_accuracy.{axis}"][j] for axis in "xyz"]  # type: ignore
+            + [self.gt[f"angle_accuracy.{axis}"][j] for axis in "xyz"]  # type: ignore
+        )
 
         # Extract camera yaw for orthophoto alignment (always use camera frame)
         R_cam = (pose_body @ self.ext.T_bc)[:3, :3]
@@ -191,8 +248,16 @@ class VGLIterator:
 
         img = read_image(image_path, undistort=self.undistort, cam=self.cam) if self.with_image else None
         sample: Dict[str, Any] = dict(
-            timestamp=int(ts), image=img, pose=pose_out, pose_timestamp=pose_timestamp, image_index=idx
+            timestamp=int(ts),
+            image=img,
+            pose=pose_out,
+            pose_timestamp=pose_timestamp,
+            image_index=idx,
+            pose_uncertainty=pose_uncertainty,
         )
+
+        if self.df_coverage is not None and idx in self.df_coverage.index:
+            sample["semantic_coverage"] = self.df_coverage.loc[idx].to_numpy()
 
         if self.ortho_provider is not None:
             orthophotos, dsm, meta, fp, fp_raw, func_pixel_to_utm, func_utm_to_pixel = self.ortho_provider.query(

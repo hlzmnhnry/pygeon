@@ -3,8 +3,8 @@ requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pygeon"
-version = "0.0.1"
+name = "pygeon-ltc"
+version = "0.1.0"
 description = "Python tools for working with the Leaving the City dataset"
 authors = [
   { name = "Henry Hölzemann", email = "henry.hoelzemann@fkie.fraunhofer.de" },
@@ -16,13 +16,14 @@ requires-python = ">=3.10"
 dependencies = [
   "imageio",
   "matplotlib",
-  "numpy>=1.22.4,<2",
+  "numpy>=1.22.4",
   "opencv-python",
   "pandas",
   "pillow",
   "pyarrow",
+  "pyproj>=3.4",
   "requests",
-  "scipy",
+  "scipy>=1.14",
   "tqdm",
   "urllib3",
   "utm",
@@ -31,7 +32,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
 orthophoto = [
-  "georaffer @ git+https://github.com/michaelschleiss/georaffer.git",
+  "georaffer>=0.2",
   "rasterio",
 ]
 
@@ -56,24 +57,25 @@ platforms = ["osx-arm64", "linux-64"]
 
 [tool.pixi.dependencies]
 python = ">=3.10"
-numpy = ">=1.22.4,<2"
+numpy = ">=1.22.4"
 imageio = "*"
 matplotlib = "*"
 opencv = "*"
 pandas = "*"
 pillow = "*"
 pyarrow = "*"
+pyproj = ">=3.4"
 pytest = "*"
 rasterio = "*"
 requests = "*"
 ruff = "*"
-scipy = "*"
+scipy = ">=1.14"
 tqdm = "*"
 urllib3 = "*"
 utm = "*"
 
 [tool.pixi.pypi-dependencies]
-pygeon = { path = ".", editable = true }
+pygeon-ltc = { path = ".", editable = true }
 georaffer = { git = "https://github.com/michaelschleiss/georaffer.git" }
 
 [tool.pixi.tasks]

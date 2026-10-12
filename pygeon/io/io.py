@@ -27,8 +27,8 @@ def load_directory_and_file_paths(
     """Convenience function to update paths based on path config/overrides.
 
     Takes root path settings and campaign and updates (expected) relative paths.
-    E.g., if data directory is set to /home/henry/ltc_data and campaign is CAMPAIGN_2022_02_23_11_45_35,
-        campaign_directory is updated to /home/henry/ltc_data/2022-02-23-11-45-35 if not set otherwise.
+    E.g., if data directory is set to /path/to/ltc_data and campaign is CAMPAIGN_2022_02_23_11_45_35,
+        campaign_directory is updated to /path/to/ltc_data/2022-02-23-11-45-35 if not set otherwise.
     """
 
     ### top level ###

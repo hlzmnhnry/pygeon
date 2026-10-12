@@ -46,13 +46,13 @@ _SCHEMAS: Dict[str, Dict[str, Any]] = {
         dtype=np.dtype(
             [
                 ("timestamp", "i8"),
-                ("latitude", "f4"),
-                ("longitude", "f4"),
-                ("altitude", "f4"),
-                ("quat.x", "f4"),
-                ("quat.y", "f4"),
-                ("quat.z", "f4"),
-                ("quat.w", "f4"),
+                ("latitude", "f8"),
+                ("longitude", "f8"),
+                ("altitude", "f8"),
+                ("quat.x", "f8"),
+                ("quat.y", "f8"),
+                ("quat.z", "f8"),
+                ("quat.w", "f8"),
                 ("angle.x", "f4"),
                 ("angle.y", "f4"),
                 ("angle.z", "f4"),
@@ -69,9 +69,9 @@ _SCHEMAS: Dict[str, Dict[str, Any]] = {
         dtype=np.dtype(
             [
                 ("timestamp", "i8"),
-                ("latitude", "f4"),
-                ("longitude", "f4"),
-                ("altitude", "f4"),
+                ("latitude", "f8"),
+                ("longitude", "f8"),
+                ("altitude", "f8"),
                 ("angle.x", "f4"),
                 ("angle.y", "f4"),
                 ("angle.z", "f4"),
@@ -94,9 +94,9 @@ _SCHEMAS: Dict[str, Dict[str, Any]] = {
         dtype=np.dtype(
             [
                 ("timestamp", "i8"),
-                ("position.x", "f4"),
-                ("position.y", "f4"),
-                ("position.z", "f4"),
+                ("position.x", "f8"),
+                ("position.y", "f8"),
+                ("position.z", "f8"),
                 ("undulation", "f4"),
                 ("vel.x", "f4"),
                 ("vel.y", "f4"),
@@ -142,6 +142,32 @@ _SCHEMAS: Dict[str, Dict[str, Any]] = {
 }
 
 
+"""Accuracy (1 sigma) columns that not every export contains; missing ones are filled with NaN.
+
+Note: early internal exports of the LTC ``ins.csv`` have ``position_accuracy.* = 0``; the published files
+contain the INS-stated values.
+"""
+_OPTIONAL_COLUMNS: Dict[str, list] = {
+    "ins": [
+        "position_accuracy.x",
+        "position_accuracy.y",
+        "position_accuracy.z",
+        "angle_accuracy.x",
+        "angle_accuracy.y",
+        "angle_accuracy.z",
+    ],
+    "ins_qinertia": [
+        "position_accuracy.latitude",
+        "position_accuracy.longitude",
+        "position_accuracy.altitude",
+        "angle_accuracy.x",
+        "angle_accuracy.y",
+        "angle_accuracy.z",
+    ],
+    "gps_pos_vel": ["position_accuracy.x", "position_accuracy.y", "position_accuracy.z"],
+}
+
+
 def _load_csv_generic(path: Path, schema_name: str, as_dataframe: bool = False):
     """Load CSV with schema-defined columns into structured numpy array."""
 
@@ -149,8 +175,10 @@ def _load_csv_generic(path: Path, schema_name: str, as_dataframe: bool = False):
         raise FileNotFoundError(path)
 
     spec = _SCHEMAS[schema_name]
-    cols = spec["cols"]
-    dtype = spec["dtype"]
+    optional = _OPTIONAL_COLUMNS.get(schema_name, [])
+    header = pd.read_csv(path, nrows=0).columns
+    cols = spec["cols"] + [name for name in optional if name in header]
+    dtype = np.dtype(spec["dtype"].descr + [(name, "f4") for name in optional])
 
     df = pd.read_csv(path, usecols=cols, engine="pyarrow")
 
@@ -158,6 +186,9 @@ def _load_csv_generic(path: Path, schema_name: str, as_dataframe: bool = False):
         return df
 
     arr = np.empty(len(df), dtype=dtype)
+
+    for name in optional:
+        arr[name] = np.nan
 
     for k in df.columns:
         arr[k] = df[k].to_numpy(dtype=dtype[k].name)  # type: ignore
